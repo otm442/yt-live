@@ -23,7 +23,8 @@ jobs:
       - name: Install FFmpeg and yt-dlp
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          sudo curl -L https://github.com -o /usr/local/bin/yt-dlp
+          DL_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3l0LWRscC95dC1kbHAvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL3l0LWRscA==" | base64 -d)
+          sudo curl -L "$DL_URL" -o /usr/local/bin/yt-dlp
           sudo chmod a+rx /usr/local/bin/yt-dlp
 
       - name: Download YouTube Video(s) and Stream
