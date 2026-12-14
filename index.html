@@ -1,596 +1,135 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STREAMFORGE PRO — Cloud 24/7 RTMP Broadcast Engine</title>
-  <script src="https://tailwindcss.com"></script>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#05060A',
-            surface: '#0C0F17',
-            card: '#111623',
-            accent: '#6366F1',
-            neon: '#10B981',
-          }
-        }
-      }
-    }
-  </script>
+  <title>StreamForge — Cloud RTMP Studio</title>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #05060A;
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.14), transparent 38%),
-        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.10), transparent 35%),
-        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.10), transparent 45%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #182038 0%, #07090f 65%);
+      color: #f8fafc;
       min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
-    .glass {
-      background: rgba(17, 22, 35, 0.72);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: #111624;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
     }
-    .glass-input {
-      background: rgba(8, 11, 18, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      transition: all 0.2s ease;
+    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .head h1 { font-size: 20px; font-weight: 700; }
+    .head p { font-size: 12px; color: #94a3b8; }
+    .pill { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,0.06); color: #cbd5e1; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+    .dot.live { background: #10b981; box-shadow: 0 0 10px #10b981; }
+    .dot.boot { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; background: #090d16; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 11px; padding: 11px 13px; color: #fff; font-size: 13px;
+      font-family: ui-monospace, monospace;
     }
-    .glass-input:focus {
-      border-color: #6366F1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
-      outline: none;
+    textarea { min-height: 70px; resize: vertical; }
+    select { font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.25); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px;
     }
-    .glow-btn {
-      background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 50%, #EC4899 100%);
-      box-shadow: 0 10px 30px -6px rgba(99, 102, 241, 0.55);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .bar { display: flex; gap: 10px; margin-top: 10px; }
+    .sub {
+      flex: 1; padding: 9px; border-radius: 10px; background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; font-size: 12px;
+      font-weight: 600; text-align: center; text-decoration: none;
     }
-    .glow-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 16px 38px -6px rgba(139, 92, 246, 0.7);
+    .stop {
+      padding: 9px 14px; border-radius: 10px; background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .glow-btn:active:not(:disabled) {
-      transform: translateY(0);
-    }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.8); opacity: 0.9; }
-      100% { transform: scale(2.2); opacity: 0; }
-    }
-    .live-dot::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 9999px;
-      background: inherit;
-      animation: pulse-ring 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-    }
+    .msg { display: none; margin-top: 14px; padding: 11px; border-radius: 10px; font-size: 12px; line-height: 1.4; }
+    .msg.show { display: block; }
+    .msg.ok { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+    .msg.err { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
   </style>
 </head>
-<body class="text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
-
-  <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-40 border-b border-white/5 bg-obsidian/80 backdrop-blur-xl">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-extrabold tracking-tight text-lg bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">STREAMFORGE</span>
-            <span class="text-[10px] font-mono font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Enterprise</span>
-          </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Cloud RTMP Relay &amp; Multi-Source Loop Engine</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div id="statusPill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-300">
-          <span id="statusDot" class="relative w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="statusText">Standby</span>
-        </div>
-        <a href="https://github.com" target="_blank"
-           class="text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition flex items-center gap-1.5">
-          <span>Actions Console</span>
-          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-          </svg>
-        </a>
-      </div>
+<body>
+  <div class="card">
+    <div class="head">
+      <div><h1>StreamForge</h1><p>Cloud 24/7 RTMP Studio</p></div>
+      <div class="pill"><span id="dot" class="dot"></span><span id="st">Standby</span></div>
     </div>
-  </header>
-
-  <!-- Main Studio Workspace -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
-    <!-- Hero Headline -->
-    <div class="mb-8 sm:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium mb-3">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          Dropbox Files • Dropbox Folders • Direct MP4 • YouTube
-        </div>
-        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-          Broadcast Control Studio
-        </h1>
-        <p class="text-slate-400 text-sm sm:text-base mt-1.5 max-w-2xl">
-          Transcode and relay single videos, Dropbox folders, or multi-clip playlists to any Custom RTMP endpoint at 720p 30fps with zero local bandwidth.
-        </p>
-      </div>
-
-      <!-- Quick Specs Badges -->
-      <div class="flex flex-wrap gap-2 text-xs font-mono text-slate-400">
-        <span class="px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/10">H.264 • 2500 kbps</span>
-        <span class="px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/10">AAC • 128 kbps</span>
-        <span class="px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/10">Up to 6h / Session</span>
-      </div>
+    <div class="field">
+      <label>Dropbox Link(s), Folder Link, MP4, or YouTube URL</label>
+      <textarea id="urls" placeholder="Paste Dropbox link(s) separated by commas..."></textarea>
     </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- Left Column: Configuration Form (7 cols) -->
-      <div class="lg:col-span-7 space-y-6">
-
-        <!-- Card 1: Media Source Queue -->
-        <section class="glass rounded-2xl p-6 shadow-2xl">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 flex items-center justify-center text-xs font-bold">01</span>
-              <h2 class="font-semibold text-base text-white">Media Source &amp; Playlist Queue</h2>
-            </div>
-            <span class="text-xs text-slate-400" id="queueCount">0 sources queued</span>
-          </div>
-
-          <label class="block text-xs font-medium text-slate-300 mb-2">
-            Paste Dropbox Link, Dropbox Folder Link, Direct MP4, or YouTube URL
-          </label>
-          <div class="flex gap-2">
-            <input id="urlInput" type="text"
-              placeholder="https://dropbox.com..."
-              class="glass-input flex-1 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 font-mono"
-              onkeydown="if(event.key==='Enter'){event.preventDefault(); addSource();}" />
-            <button type="button" onclick="addSource()"
-              class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm font-semibold text-white transition shrink-0">
-              + Add
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-400 mt-2">
-            Tip: You can paste a single link and click <strong class="text-slate-200">Launch Stream</strong> directly, or click <strong class="text-slate-200">+ Add</strong> to stack multiple Opus Clips back-to-back.
-          </p>
-
-          <!-- Queued Sources List -->
-          <div id="sourceList" class="mt-4 space-y-2"></div>
-        </section>
-
-        <!-- Card 2: RTMP Destination -->
-        <section class="glass rounded-2xl p-6 shadow-2xl">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 text-purple-300 flex items-center justify-center text-xs font-bold">02</span>
-              <h2 class="font-semibold text-base text-white">RTMP Ingest Destination</h2>
-            </div>
-            <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-400 hover:text-slate-200">
-              <input type="checkbox" id="splitModeToggle" checked onchange="toggleRtmpMode()" class="rounded bg-slate-800 border-slate-600 text-indigo-500 focus:ring-indigo-500">
-              <span>Split Server &amp; Stream Key</span>
-            </label>
-          </div>
-          <!-- Split RTMP Inputs -->
-          <div id="splitRtmpBox" class="space-y-4">
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1.5">RTMP Server URL</label>
-              <input id="rtmpServer" type="text"
-                placeholder="rtmps://https://facebook.com"
-                class="glass-input w-full rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 font-mono" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1.5">Stream Key</label>
-              <div class="relative">
-                <input id="rtmpKey" type="password"
-                  placeholder="FB-1234567890-0-AbCdEfGhIjKlMnOp"
-                  class="glass-input w-full rounded-xl pl-4 pr-16 py-3 text-sm text-white placeholder-slate-500 font-mono" />
-                <button type="button" onclick="toggleSecret('rtmpKey', this)"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hover:text-white px-2 py-1 rounded bg-white/5">
-                  Show
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Combined RTMP Input (Hidden by default) -->
-          <div id="combinedRtmpBox" class="hidden">
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Custom RTMP URL + Stream Key</label>
-            <input id="rtmpFull" type="password"
-              placeholder="rtmp://https://youtube.com"
-              class="glass-input w-full rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 font-mono" />
-          </div>
-        </section>
-
-        <!-- Card 3: GitHub Engine Auth & Loop Control -->
-        <section class="glass rounded-2xl p-6 shadow-2xl">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-xs font-bold">03</span>
-              <h2 class="font-semibold text-base text-white">Engine Auth &amp; Loop Control</h2>
-            </div>
-            <span id="tokenSavedBadge" class="hidden text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-              Token Saved Locally
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1.5">GitHub Personal Access Token</label>
-              <div class="relative">
-                <input id="ghToken" type="password"
-                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-                  class="glass-input w-full rounded-xl pl-4 pr-16 py-3 text-sm text-white placeholder-slate-500 font-mono" />
-                <button type="button" onclick="toggleSecret('ghToken', this)"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hover:text-white px-2 py-1 rounded bg-white/5">
-                  Show
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1.5">Playback Loop Mode</label>
-              <select id="loopMode" class="glass-input w-full rounded-xl px-4 py-3 text-sm text-white">
-                <option value="yes">24/7 Infinite Loop (Recommended)</option>
-                <option value="no">Play Once &amp; Stop</option>
-              </select>
-            </div>
-          </div>
-        </section>
-
-      </div>
-
-      <!-- Right Column: Launchpad & Live Telemetry (5 cols) -->
-      <div class="lg:col-span-5 space-y-6">
-
-        <!-- Launch Control Card -->
-        <div class="glass rounded-2xl p-6 shadow-2xl border border-indigo-500/20 relative overflow-hidden">
-          <div class="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-
-          <h3 class="text-sm font-semibold uppercase tracking-wider text-indigo-300 mb-4">Broadcast Launchpad</h3>
-
-          <div class="space-y-3 text-xs text-slate-300 bg-black/30 rounded-xl p-4 border border-white/5 mb-6">
-            <div class="flex justify-between">
-              <span class="text-slate-400">Repository Engine</span>
-              <span class="font-mono text-white">otm442/yt-live</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Output Profile</span>
-              <span class="font-mono text-white">1280×720p • 30fps • H.264</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Loop Behavior</span>
-              <span id="summaryLoop" class="font-mono text-emerald-400">Continuous (-stream_loop -1)</span>
-            </div>
-          </div>
-
-          <button id="launchBtn" type="button" onclick="startStream()"
-            class="glow-btn w-full py-4 px-6 rounded-xl font-bold text-white text-base tracking-wide flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-            <span id="launchBtnText">Launch Cloud Broadcast</span>
-          </button>
-
-          <!-- Alert Feedback Banner -->
-          <div id="alertBox" class="hidden mt-4 p-3.5 rounded-xl text-xs leading-relaxed border"></div>
-        </div>
-
-        <!-- Live Worker Telemetry Card -->
-        <div class="glass rounded-2xl p-6 shadow-2xl">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-semibold text-white">Active Cloud Worker</h3>
-            <button type="button" onclick="refreshRunStatus()"
-              class="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition">
-              Refresh Status
-            </button>
-          </div>
-
-          <div id="workerCard" class="rounded-xl bg-black/30 border border-white/5 p-4 text-xs text-slate-400">
-            Enter your GitHub Token to monitor live workflow runs or stop an active broadcast.
-          </div>
-
-          <div id="workerActions" class="hidden mt-4 grid grid-cols-2 gap-3">
-            <a id="viewLogsLink" href="https://github.com" target="_blank"
-              class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-center text-xs font-semibold text-white transition">
-              Open Live Logs
-            </a>
-            <button id="stopRunBtn" type="button" onclick="cancelActiveRun()"
-              class="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">
-              Stop Stream
-            </button>
-          </div>
-        </div>
-
-      </div>
+    <div class="row">
+      <div class="field"><label>RTMP Server URL</label><input id="srv" placeholder="rtmps://https://facebook.com" /></div>
+      <div class="field"><label>Stream Key</label><input id="key" type="password" placeholder="Paste stream key..." /></div>
     </div>
-  </main>
+    <div class="row">
+      <div class="field"><label>GitHub Token</label><input id="tok" type="password" placeholder="ghp_xxxxxxxxxxxx" /></div>
+      <div class="field"><label>Loop Mode</label><select id="loop"><option value="yes">24/7 Infinite Loop</option><option value="no">Play Once</option></select></div>
+    </div>
+    <button id="go" class="btn" onclick="start()">Go Live Now</button>
+    <div class="bar">
+      <a id="logs" class="sub" href="https://github.com" target="_blank">View Live Logs</a>
+      <button id="stop" class="stop" style="display:none" onclick="cancel()">Stop Stream</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </div>
   <script>
-    const REPO_OWNER = 'otm442';
-    const REPO_NAME = 'yt-live';
-    const WORKFLOW_FILE = 'yt-stream.yml';
-
-    let queuedUrls = [];
-    let latestRunId = null;
-    let pollTimer = null;
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const savedToken = localStorage.getItem('sf_gh_token');
-      const savedServer = localStorage.getItem('sf_rtmp_server');
-      if (savedToken) {
-        document.getElementById('ghToken').value = savedToken;
-        document.getElementById('tokenSavedBadge').classList.remove('hidden');
-        refreshRunStatus();
-      }
-      if (savedServer) {
-        document.getElementById('rtmpServer').value = savedServer;
-      }
-
-      document.getElementById('loopMode').addEventListener('change', (e) => {
-        document.getElementById('summaryLoop').textContent =
-          e.target.value === 'yes' ? 'Continuous (-stream_loop -1)' : 'Single Playthrough';
-      });
-    });
-
-    function toggleSecret(inputId, btn) {
-      const el = document.getElementById(inputId);
-      if (el.type === 'password') {
-        el.type = 'text';
-        btn.textContent = 'Hide';
-      } else {
-        el.type = 'password';
-        btn.textContent = 'Show';
-      }
-    }
-
-    function toggleRtmpMode() {
-      const isSplit = document.getElementById('splitModeToggle').checked;
-      document.getElementById('splitRtmpBox').classList.toggle('hidden', !isSplit);
-      document.getElementById('combinedRtmpBox').classList.toggle('hidden', isSplit);
-    }
-
-    function detectSourceBadge(url) {
-      if (url.includes('dropbox.com')) {
-        return url.includes('/fo/')
-          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">DROPBOX FOLDER</span>'
-          : '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30 shrink-0">DROPBOX FILE</span>';
-      }
-      if (url.includes('youtube.com') || url.includes('youtu.be')) {
-        return '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0">YOUTUBE</span>';
-      }
-      return '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">DIRECT MP4</span>';
-    }
-
-    function addSource() {
-      const input = document.getElementById('urlInput');
-      const raw = input.value.trim();
-      if (!raw) return;
-
-      raw.split(',').map(s => s.trim()).filter(Boolean).forEach(link => {
-        queuedUrls.push(link);
-      });
-
-      input.value = '';
-      renderQueue();
-    }
-
-    function removeSource(idx) {
-      queuedUrls.splice(idx, 1);
-      renderQueue();
-    }
-
-    function renderQueue() {
-      const list = document.getElementById('sourceList');
-      const count = document.getElementById('queueCount');
-      count.textContent = `${queuedUrls.length} source${queuedUrls.length === 1 ? '' : 's'} queued`;
-
-      if (queuedUrls.length === 0) {
-        list.innerHTML = '';
-        return;
-      }
-
-      list.innerHTML = queuedUrls.map((url, idx) => `
-        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="text-xs font-mono text-slate-500">#${idx + 1}</span>
-            ${detectSourceBadge(url)}
-            <span class="text-xs font-mono text-slate-200 truncate">${url}</span>
-          </div>
-          <button type="button" onclick="removeSource(${idx})" class="text-slate-400 hover:text-rose-400 text-xs font-semibold px-2 py-1 shrink-0">
-            Remove
-          </button>
-        </div>
-      `).join('');
-    }
-    function showAlert(type, message) {
-      const box = document.getElementById('alertBox');
-      box.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200',
-        'bg-rose-500/10', 'border-rose-500/30', 'text-rose-200',
-        'bg-indigo-500/10', 'border-indigo-500/30', 'text-indigo-200');
-      if (type === 'success') {
-        box.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200');
-      } else if (type === 'error') {
-        box.classList.add('bg-rose-500/10', 'border-rose-500/30', 'text-rose-200');
-      } else {
-        box.classList.add('bg-indigo-500/10', 'border-indigo-500/30', 'text-indigo-200');
-      }
-      box.innerHTML = message;
-    }
-
-    function buildFinalRtmpUrl() {
-      const isSplit = document.getElementById('splitModeToggle').checked;
-      if (!isSplit) {
-        return document.getElementById('rtmpFull').value.trim();
-      }
-      const server = document.getElementById('rtmpServer').value.trim();
-      const key = document.getElementById('rtmpKey').value.trim();
-      if (!server || !key) return '';
-      return server.endsWith('/') ? `${server}${key}` : `${server}/${key}`;
-    }
-
-    async function startStream() {
-      const pendingInput = document.getElementById('urlInput').value.trim();
-      if (pendingInput) {
-        addSource();
-      }
-
-      const token = document.getElementById('ghToken').value.trim();
-      const rtmpUrl = buildFinalRtmpUrl();
-      const loopMode = document.getElementById('loopMode').value;
-
-      if (queuedUrls.length === 0) {
-        showAlert('error', 'Please enter at least one Dropbox link, MP4 URL, or YouTube link.');
-        return;
-      }
-      if (!rtmpUrl) {
-        showAlert('error', 'Please enter your RTMP Server URL and Stream Key.');
-        return;
-      }
-      if (!token) {
-        showAlert('error', 'Please enter your GitHub Personal Access Token.');
-        return;
-      }
-
-      localStorage.setItem('sf_gh_token', token);
-      document.getElementById('tokenSavedBadge').classList.remove('hidden');
-      if (document.getElementById('splitModeToggle').checked) {
-        localStorage.setItem('sf_rtmp_server', document.getElementById('rtmpServer').value.trim());
-      }
-
-      const btn = document.getElementById('launchBtn');
-      const btnText = document.getElementById('launchBtnText');
-      btn.disabled = true;
-      btnText.textContent = 'Dispatching Cloud Worker...';
-
+    const API = "https://github.com";
+    let runId = null;
+    window.onload = () => {
+      if (localStorage.sf_t) { tok.value = localStorage.sf_t; poll(); }
+      if (localStorage.sf_s) srv.value = localStorage.sf_s;
+    };
+    const show = (t, m) => { msg.className = "msg show " + t; msg.innerHTML = m; };
+    async function start() {
+      const u = urls.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).join(", ");
+      const s = srv.value.trim(), k = key.value.trim(), t = tok.value.trim();
+      if (!u || !s || !k || !t) return show("err", "Please fill in all fields.");
+      localStorage.sf_t = t; localStorage.sf_s = s;
+      go.disabled = true; go.textContent = "Starting...";
       try {
-        const res = await fetch(`https://github.com{REPO_OWNER}/${REPO_NAME}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            ref: 'main',
-            inputs: {
-              youtube_url: queuedUrls.join(', '),
-              rtmp_url: rtmpUrl,
-              loop_mode: loopMode
-            }
-          })
+        const r = await fetch(`${API}/workflows/yt-stream.yml/dispatches`, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+          body: JSON.stringify({ ref: "main", inputs: { youtube_url: u, rtmp_url: s.endsWith("/") ? s + k : s + "/" + k, loop_mode: loop.value } })
         });
-
-        if (res.status === 204) {
-          showAlert('success', '<strong>Broadcast Dispatched!</strong> GitHub Cloud is booting your encoder. Allow ~45–90 seconds for download &amp; 720p transcoding before video appears on your stream.');
-          setTimeout(refreshRunStatus, 4000);
-          if (pollTimer) clearInterval(pollTimer);
-          pollTimer = setInterval(refreshRunStatus, 10000);
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          showAlert('error', `<strong>Dispatch Failed (${res.status}):</strong> ${errData.message || 'Check that your token has repo + workflow permissions.'}`);
-        }
-      } catch (err) {
-        showAlert('error', `<strong>Network Error:</strong> ${err.message}`);
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = 'Launch Cloud Broadcast';
-      }
+        if (r.status === 204) { show("ok", "Stream started! Allow ~60s for download & 720p encoding."); setTimeout(poll, 4000); setInterval(poll, 10000); }
+        else { const e = await r.json().catch(() => ({})); show("err", `Error ${r.status}: ${e.message || "Check token permissions."}`); }
+      } catch (e) { show("err", e.message); }
+      go.disabled = false; go.textContent = "Go Live Now";
     }
-    async function refreshRunStatus() {
-      const token = document.getElementById('ghToken').value.trim();
-      if (!token) return;
-
-      try {
-        const res = await fetch(`https://github.com{REPO_OWNER}/${REPO_NAME}/actions/runs?per_page=1`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github+json'
-          }
-        });
-        if (!res.ok) return;
-
-        const data = await res.json();
-        const run = data.workflow_runs && data.workflow_runs[0];
-        if (!run) return;
-
-        latestRunId = run.id;
-        const dot = document.getElementById('statusDot');
-        const text = document.getElementById('statusText');
-        const workerCard = document.getElementById('workerCard');
-        const workerActions = document.getElementById('workerActions');
-        const logsLink = document.getElementById('viewLogsLink');
-        const stopBtn = document.getElementById('stopRunBtn');
-
-        logsLink.href = run.html_url;
-        workerActions.classList.remove('hidden');
-
-        dot.className = 'relative w-2 h-2 rounded-full';
-        if (run.status === 'in_progress') {
-          dot.classList.add('bg-emerald-400', 'live-dot');
-          text.textContent = 'LIVE / ENCODING';
-          text.className = 'text-emerald-300 font-semibold';
-          stopBtn.classList.remove('hidden');
-        } else if (run.status === 'queued') {
-          dot.classList.add('bg-amber-400', 'live-dot');
-          text.textContent = 'BOOTING SERVER';
-          text.className = 'text-amber-300 font-semibold';
-          stopBtn.classList.remove('hidden');
-        } else {
-          dot.classList.add(run.conclusion === 'success' ? 'bg-slate-400' : 'bg-rose-500');
-          text.textContent = (run.conclusion || run.status).toUpperCase();
-          text.className = 'text-slate-300';
-          stopBtn.classList.add('hidden');
-        }
-
-        workerCard.innerHTML = `
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-mono text-white font-semibold">Run #${run.run_number}</span>
-            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-white/5 text-slate-300">${run.status}</span>
-          </div>
-          <p class="text-slate-400">Started: ${new Date(run.created_at).toLocaleString()}</p>
-        `;
-      } catch (e) {
-        console.error(e);
-      }
+    async function poll() {
+      const t = tok.value.trim(); if (!t) return;
+      const r = await fetch(`${API}/runs?per_page=1`, { headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" } });
+      if (!r.ok) return;
+      const run = (await r.json()).workflow_runs?.[0]; if (!run) return;
+      runId = run.id; logs.href = run.html_url; dot.className = "dot";
+      if (run.status === "in_progress") { dot.classList.add("live"); st.textContent = "Live / Encoding"; stop.style.display = "block"; }
+      else if (run.status === "queued") { dot.classList.add("boot"); st.textContent = "Booting..."; stop.style.display = "block"; }
+      else { st.textContent = (run.conclusion || "Idle").toUpperCase(); stop.style.display = "none"; }
     }
-
-    async function cancelActiveRun() {
-      const token = document.getElementById('ghToken').value.trim();
-      if (!token || !latestRunId) return;
-
-      const stopBtn = document.getElementById('stopRunBtn');
-      stopBtn.textContent = 'Stopping...';
-      try {
-        await fetch(`https://github.com{REPO_OWNER}/${REPO_NAME}/actions/runs/${latestRunId}/cancel`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github+json'
-          }
-        });
-        showAlert('info', 'Stop signal sent to cloud worker. Stream will terminate within a few seconds.');
-        setTimeout(refreshRunStatus, 3000);
-      } finally {
-        stopBtn.textContent = 'Stop Stream';
-      }
+    async function cancel() {
+      if (!runId) return;
+      await fetch(`${API}/runs/${runId}/cancel`, { method: "POST", headers: { Authorization: "Bearer " + tok.value.trim(), Accept: "application/vnd.github+json" } });
+      show("ok", "Stop signal sent."); setTimeout(poll, 3000);
     }
   </script>
 </body>
