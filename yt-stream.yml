@@ -20,36 +20,53 @@ jobs:
     timeout-minutes: 355
 
     steps:
-      - name: Install FFmpeg and yt-dlp
+      - name: Install FFmpeg, Node.js, and yt-dlp
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          DL_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3l0LWRscC95dC1kbHAvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL3l0LWRscA==" | base64 -d)
-          sudo curl -L "$DL_URL" -o /usr/local/bin/yt-dlp
-          sudo chmod a+rx /usr/local/bin/yt-dlp
+          sudo apt-get update && sudo apt-get install -y ffmpeg nodejs python3-pip
+          python3 -m pip install -U --break-system-packages yt-dlp
 
       - name: Download YouTube Video(s) and Stream
+        env:
+          YT_URL: ${{ github.event.inputs.youtube_url }}
+          RTMP_DEST: ${{ github.event.inputs.rtmp_url }}
+          LOOP_MODE: ${{ github.event.inputs.loop_mode }}
+          COOKIES_DATA: ${{ secrets.YT_COOKIES }}
         run: |
-          mkdir media
-          if [ -n "${{ secrets.YT_COOKIES }}" ]; then
-            echo "${{ secrets.YT_COOKIES }}" > cookies.txt
+          set -e
+          mkdir -p media
+
+          if [ -n "$COOKIES_DATA" ]; then
+            printf "%s" "$COOKIES_DATA" > cookies.txt
             COOKIE_ARG="--cookies cookies.txt"
           else
             COOKIE_ARG=""
           fi
 
-          yt-dlp $COOKIE_ARG -f "best[ext=mp4]/best" --merge-output-format mp4 \
-            -o "media/%(autonumber)s.%(ext)s" "${{ github.event.inputs.youtube_url }}"
+          # Download best MP4 up to 1080p using Node.js runtime to avoid bot blocks
+          yt-dlp $COOKIE_ARG --js-runtimes node \
+            -f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/best" \
+            --merge-output-format mp4 \
+            -o "media/%(autonumber)s.%(ext)s" "$YT_URL"
 
           cd media
-          for f in *.mp4; do echo "file '$f'" >> playlist.txt; done
+          # Normalize every downloaded video to 1280x720 30fps so playlists never crash on mixed sizes
+          mkdir -p ready
+          for f in *.mp4; do
+            ffmpeg -y -i "$f" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30" \
+              -c:v libx264 -preset veryfast -b:v 2500k -pix_fmt yuv420p \
+              -c:a aac -b:a 128k -ar 44100 -ac 2 "ready/$f"
+          done
 
-          if [ "${{ github.event.inputs.loop_mode }}" == "yes" ]; then
+          cd ready
+          for f in *.mp4; do echo "file '$f'" >> playlist.txt; done
+          cat playlist.txt
+
+          if [ "$LOOP_MODE" = "yes" ]; then
             LOOP_FLAG="-stream_loop -1"
           else
             LOOP_FLAG=""
           fi
 
-          ffmpeg -f concat -safe 0 $LOOP_FLAG -re -i playlist.txt \
-          -c:v libx264 -preset veryfast -b:v 3000k -maxrate 3000k -bufsize 6000k \
-          -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
-          -f flv "${{ github.event.inputs.rtmp_url }}"
+          # Broadcast to Custom RTMP
+          ffmpeg -re $LOOP_FLAG -f concat -safe 0 -i playlist.txt \
+            -c copy -f flv "$RTMP_DEST"
