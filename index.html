@@ -69,6 +69,7 @@
   </div>
 
   <script>
+    const API_BASE = "https://github.com";
     const OWNER = "otm442";
     const REPO = "yt-live";
     const WORKFLOW = "yt-stream.yml";
@@ -142,11 +143,15 @@
       if (!token) return;
       const badge = document.getElementById("liveBadge");
       try {
-        const res = await fetch(`https://github.com{OWNER}/${REPO}/actions/runs?per_page=3`, {
+        const res = await fetch(`${API_BASE}/repos/${OWNER}/${REPO}/actions/runs?per_page=5`, {
           headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
         });
+        if (!res.ok) {
+          setStatus(`GitHub API Error (${res.status}). Check your Token.`);
+          return;
+        }
         const data = await res.json();
-        const active = (data.workflow_runs || []).find(r => r.status === "in_progress" || r.status === "queued");
+        const active = (data.workflow_runs || []).find(r => r.name === "YouTube to Custom RTMP Stream" && (r.status === "in_progress" || r.status === "queued"));
         if (active) {
           badge.innerText = active.status === "in_progress" ? "LIVE / RUNNING" : "QUEUED";
           badge.className = "badge " + (active.status === "in_progress" ? "live" : "queued");
@@ -157,7 +162,7 @@
           setStatus("No active stream running.");
         }
       } catch (e) {
-        setStatus("Could not check status.");
+        setStatus("Network error: " + e.message);
       }
     }
 
@@ -174,7 +179,7 @@
       saveToken();
       setStatus("Sending start command...");
 
-      const res = await fetch(`https://github.com{OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+      const res = await fetch(`${API_BASE}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -199,18 +204,18 @@
       if (!token) return setStatus("Enter your GitHub Token first.");
 
       setStatus("Stopping active streams...");
-      const listRes = await fetch(`https://github.com{OWNER}/${REPO}/actions/runs?per_page=5`, {
+      const listRes = await fetch(`${API_BASE}/repos/${OWNER}/${REPO}/actions/runs?per_page=5`, {
         headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
       });
       const data = await listRes.json();
-      const activeRuns = (data.workflow_runs || []).filter(r => r.status === "in_progress" || r.status === "queued");
+      const activeRuns = (data.workflow_runs || []).filter(r => r.name === "YouTube to Custom RTMP Stream" && (r.status === "in_progress" || r.status === "queued"));
 
       if (activeRuns.length === 0) {
         return setStatus("No active stream running right now.");
       }
 
       for (const run of activeRuns) {
-        await fetch(`https://github.com{OWNER}/${REPO}/actions/runs/${run.id}/cancel`, {
+        await fetch(`${API_BASE}/repos/${OWNER}/${REPO}/actions/runs/${run.id}/cancel`, {
           method: "POST",
           headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
         });
