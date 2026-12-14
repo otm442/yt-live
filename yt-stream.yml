@@ -42,14 +42,13 @@ jobs:
             COOKIE_ARG=""
           fi
 
-          # Download best MP4 up to 1080p using Node.js runtime to avoid bot blocks
-          yt-dlp $COOKIE_ARG --js-runtimes node \
-            -f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/best" \
-            --merge-output-format mp4 \
+          python3 -m yt_dlp $COOKIE_ARG --js-runtimes node \
+            --extractor-args "youtube:player_client=tv,web" \
+            -f "best[height<=1080]/best" \
+            --recode-video mp4 \
             -o "media/%(autonumber)s.%(ext)s" "$YT_URL"
 
           cd media
-          # Normalize every downloaded video to 1280x720 30fps so playlists never crash on mixed sizes
           mkdir -p ready
           for f in *.mp4; do
             ffmpeg -y -i "$f" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30" \
@@ -67,6 +66,5 @@ jobs:
             LOOP_FLAG=""
           fi
 
-          # Broadcast to Custom RTMP
           ffmpeg -re $LOOP_FLAG -f concat -safe 0 -i playlist.txt \
             -c copy -f flv "$RTMP_DEST"
