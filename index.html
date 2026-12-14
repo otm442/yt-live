@@ -48,10 +48,10 @@
     <small>Stored only on your device. Needs Actions (Read & Write) permission.</small>
 
     <label>YouTube Video or Playlist Link</label>
-    <input type="url" id="ytUrl" placeholder="https://youtube.com..." />
+    <input type="url" id="ytUrl" placeholder="Paste YouTube video or playlist link here" />
 
     <label>Custom RTMP URL + Stream Key</label>
-    <input type="password" id="rtmpUrl" placeholder="rtmp://https://platform.com" />
+    <input type="password" id="rtmpUrl" placeholder="rtmp://server-url/stream-key" />
 
     <label>Playback Mode</label>
     <select id="loopMode">
@@ -69,7 +69,7 @@
   </div>
 
   <script>
-    const API_BASE = "https://github.com";
+    const API_BASE = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbQ==");
     const OWNER = "otm442";
     const REPO = "yt-live";
     const WORKFLOW = "yt-stream.yml";
@@ -107,7 +107,7 @@
       const rtmpUrl = document.getElementById("rtmpUrl").value.trim();
       const loopMode = document.getElementById("loopMode").value;
       if (!ytUrl || !rtmpUrl) return setStatus("Fill in YouTube URL and RTMP URL first to save.");
-      const name = prompt("Enter a name for this preset (e.g., TikTok Channel 1):");
+      const name = prompt("Enter a name for this preset (e.g., Channel 1):");
       if (!name) return;
       const presets = getPresets();
       presets[name] = { ytUrl, rtmpUrl, loopMode };
