@@ -23,7 +23,7 @@ jobs:
       - name: Install FFmpeg, Node.js, and yt-dlp
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg nodejs python3-pip
-          python3 -m pip install -U --break-system-packages yt-dlp
+          python3 -m pip install -U --break-system-packages "yt-dlp[default]"
 
       - name: Download YouTube Video(s) and Stream
         env:
@@ -42,10 +42,11 @@ jobs:
             COOKIE_ARG=""
           fi
 
-          python3 -m yt_dlp $COOKIE_ARG --js-runtimes node \
-            --extractor-args "youtube:player_client=tv,web" \
-            -f "best[height<=1080]/best" \
-            --recode-video mp4 \
+          python3 -m yt_dlp $COOKIE_ARG \
+            --js-runtimes node \
+            --remote-components ejs:github \
+            -f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]/best" \
+            --merge-output-format mp4 \
             -o "media/%(autonumber)s.%(ext)s" "$YT_URL"
 
           cd media
