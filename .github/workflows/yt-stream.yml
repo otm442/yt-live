@@ -1,0 +1,54 @@
+name: YouTube to Custom RTMP Stream
+
+on:
+  workflow_dispatch:
+    inputs:
+      youtube_url:
+        description: 'YouTube Video or Playlist URL'
+        required: true
+      rtmp_url:
+        description: 'Full Custom RTMP URL + Stream Key'
+        required: true
+      loop_mode:
+        description: 'Loop continuously? (yes or no)'
+        required: false
+        default: 'yes'
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+
+    steps:
+      - name: Install FFmpeg and yt-dlp
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo curl -L https://github.com -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
+
+      - name: Download YouTube Video(s) and Stream
+        run: |
+          mkdir media
+          if [ -n "${{ secrets.YT_COOKIES }}" ]; then
+            echo "${{ secrets.YT_COOKIES }}" > cookies.txt
+            COOKIE_ARG="--cookies cookies.txt"
+          else
+            COOKIE_ARG=""
+          fi
+
+          yt-dlp $COOKIE_ARG -f "best[ext=mp4]/best" --merge-output-format mp4 \
+            -o "media/%(autonumber)s.%(ext)s" "${{ github.event.inputs.youtube_url }}"
+
+          cd media
+          for f in *.mp4; do echo "file '$f'" >> playlist.txt; done
+
+          if [ "${{ github.event.inputs.loop_mode }}" == "yes" ]; then
+            LOOP_FLAG="-stream_loop -1"
+          else
+            LOOP_FLAG=""
+          fi
+
+          ffmpeg -f concat -safe 0 $LOOP_FLAG -re -i playlist.txt \
+          -c:v libx264 -preset veryfast -b:v 3000k -maxrate 3000k -bufsize 6000k \
+          -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
+          -f flv "${{ github.event.inputs.rtmp_url }}"
